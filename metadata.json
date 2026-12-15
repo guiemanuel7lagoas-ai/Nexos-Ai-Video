@@ -1,0 +1,6 @@
+{
+  "name": "NEXOS VIDEO AI",
+  "description": "Plataforma inteligente de criação e produção automatizada de vídeos curtos verticais com inteligência artificial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

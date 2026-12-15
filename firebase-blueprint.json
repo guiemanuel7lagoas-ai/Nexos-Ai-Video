@@ -1,0 +1,337 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil, preferências de produção e indicadores reais de uso do criador.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "defaultPlatform": {
+          "type": "string",
+          "enum": ["TikTok", "Instagram Reels", "YouTube Shorts"]
+        },
+        "defaultDurationSec": {
+          "type": "number"
+        },
+        "defaultTone": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "defaultNiche": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "scriptsGeneratedCount": {
+          "type": "integer"
+        },
+        "totalScenesCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "defaultPlatform",
+        "defaultDurationSec",
+        "defaultTone",
+        "defaultNiche",
+        "scriptsGeneratedCount",
+        "totalScenesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScriptData": {
+      "title": "ScriptData",
+      "description": "Roteiro estruturado gerado pelo Gemini para retenção e narração em português brasileiro.",
+      "type": "object",
+      "properties": {
+        "optimizedTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "hooks": {
+          "type": "array",
+          "description": "Exatamente 3 opções de gancho inicial."
+        },
+        "selectedHookIndex": {
+          "type": "integer"
+        },
+        "fullScript": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "narrationPtBr": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "callToAction": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "publishCaption": {
+          "type": "string",
+          "maxLength": 2200
+        },
+        "hashtags": {
+          "type": "array",
+          "description": "Até 20 hashtags relevantes."
+        },
+        "retentionNotes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "optimizedTitle",
+        "hooks",
+        "selectedHookIndex",
+        "fullScript",
+        "narrationPtBr",
+        "callToAction",
+        "publishCaption",
+        "hashtags",
+        "retentionNotes"
+      ]
+    },
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "Projeto de vídeo curto vertical com preferências, status de pipeline e roteiro.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["TikTok", "Instagram Reels", "YouTube Shorts"]
+        },
+        "targetDurationSec": {
+          "type": "number"
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["9:16"]
+        },
+        "tone": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "targetAudience": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "pipelineStage": {
+          "type": "string",
+          "enum": ["idea", "script", "storyboard", "media", "narration", "subtitles", "editing", "export"]
+        },
+        "processingStatus": {
+          "type": "string",
+          "enum": ["idle", "generating_script", "ready", "error"]
+        },
+        "lastError": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "script": {
+          "type": "object",
+          "$ref": "#/entities/ScriptData"
+        },
+        "scenesCount": {
+          "type": "integer"
+        },
+        "estimatedTotalSec": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "topic",
+        "platform",
+        "targetDurationSec",
+        "aspectRatio",
+        "tone",
+        "targetAudience",
+        "pipelineStage",
+        "processingStatus",
+        "scenesCount",
+        "estimatedTotalSec",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoryboardScene": {
+      "title": "StoryboardScene",
+      "description": "Cena individual do storyboard visual vinculada ao projeto pai.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "narration": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "visualDescription": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "mediaPrompt": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "onScreenText": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "transition": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "mediaStatus": {
+          "type": "string",
+          "enum": ["pending", "prompt_ready", "imported", "generated"]
+        },
+        "mediaAssetName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "mediaAssetType": {
+          "type": "string",
+          "enum": ["none", "image", "video"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "ownerId",
+        "order",
+        "title",
+        "durationSec",
+        "narration",
+        "visualDescription",
+        "mediaPrompt",
+        "onScreenText",
+        "transition",
+        "mediaStatus",
+        "mediaAssetName",
+        "mediaAssetType",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Perfil privado e preferências de produção de cada usuário."
+    },
+    "/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/VideoProject"
+      },
+      "description": "Projetos de vídeo curto pertencentes a cada criador."
+    },
+    "/projects/{projectId}/scenes/{sceneId}": {
+      "schema": {
+        "$ref": "#/entities/StoryboardScene"
+      },
+      "description": "Cenas ordenadas do storyboard pertencentes a um projeto."
+    }
+  }
+}

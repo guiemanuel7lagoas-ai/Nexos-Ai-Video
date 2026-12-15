@@ -1,0 +1,289 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isEmailVerified() && request.auth.uid == userId;
+    }
+
+    function isValidPlatform(p) {
+      return p in ['TikTok', 'Instagram Reels', 'YouTube Shorts'];
+    }
+
+    function isValidPipelineStage(stage) {
+      return stage in ['idea', 'script', 'storyboard', 'media', 'narration', 'subtitles', 'editing', 'export'];
+    }
+
+    function isValidProcessingStatus(status) {
+      return status in ['idle', 'generating_script', 'ready', 'error'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'photoURL',
+        'defaultPlatform', 'defaultDurationSec', 'defaultTone', 'defaultNiche',
+        'scriptsGeneratedCount', 'totalScenesCount', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'photoURL',
+        'defaultPlatform', 'defaultDurationSec', 'defaultTone', 'defaultNiche',
+        'scriptsGeneratedCount', 'totalScenesCount', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.uid)
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+      && data.email is string && data.email.size() <= 200
+      && data.photoURL is string && data.photoURL.size() <= 500
+      && isValidPlatform(data.defaultPlatform)
+      && data.defaultDurationSec is number && data.defaultDurationSec >= 15 && data.defaultDurationSec <= 120
+      && data.defaultTone is string && data.defaultTone.size() >= 1 && data.defaultTone.size() <= 60
+      && data.defaultNiche is string && data.defaultNiche.size() <= 80
+      && data.scriptsGeneratedCount is int && data.scriptsGeneratedCount >= 0 && data.scriptsGeneratedCount <= 100000
+      && data.totalScenesCount is int && data.totalScenesCount >= 0 && data.totalScenesCount <= 1000000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidScriptMap(s) {
+      return s is map
+      && s.keys().hasAll([
+        'optimizedTitle', 'hooks', 'selectedHookIndex',
+        'fullScript', 'narrationPtBr', 'callToAction',
+        'publishCaption', 'hashtags', 'retentionNotes'
+      ])
+      && s.keys().hasOnly([
+        'optimizedTitle', 'hooks', 'selectedHookIndex',
+        'fullScript', 'narrationPtBr', 'callToAction',
+        'publishCaption', 'hashtags', 'retentionNotes'
+      ])
+      && s.optimizedTitle is string && s.optimizedTitle.size() >= 1 && s.optimizedTitle.size() <= 200
+      && s.hooks is list && s.hooks.size() == 3
+      && s.hooks[0] is string && s.hooks[0].size() <= 350
+      && s.hooks[1] is string && s.hooks[1].size() <= 350
+      && s.hooks[2] is string && s.hooks[2].size() <= 350
+      && s.selectedHookIndex is int && s.selectedHookIndex >= 0 && s.selectedHookIndex <= 2
+      && s.fullScript is string && s.fullScript.size() <= 12000
+      && s.narrationPtBr is string && s.narrationPtBr.size() <= 12000
+      && s.callToAction is string && s.callToAction.size() <= 400
+      && s.publishCaption is string && s.publishCaption.size() <= 2200
+      && s.hashtags is list && s.hashtags.size() <= 20
+      && (s.hashtags.size() == 0 || (s.hashtags[0] is string && s.hashtags[0].size() <= 80))
+      && s.retentionNotes is string && s.retentionNotes.size() <= 1000;
+    }
+
+    function isValidProject(data, projectId) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'title', 'topic', 'platform',
+        'targetDurationSec', 'aspectRatio', 'tone', 'targetAudience',
+        'pipelineStage', 'processingStatus', 'scenesCount', 'estimatedTotalSec',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'ownerId', 'title', 'topic', 'platform',
+        'targetDurationSec', 'aspectRatio', 'tone', 'targetAudience',
+        'pipelineStage', 'processingStatus', 'lastError', 'script',
+        'scenesCount', 'estimatedTotalSec', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.id == projectId
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 600
+      && isValidPlatform(data.platform)
+      && data.targetDurationSec is number && data.targetDurationSec >= 15 && data.targetDurationSec <= 120
+      && data.aspectRatio == '9:16'
+      && data.tone is string && data.tone.size() >= 1 && data.tone.size() <= 80
+      && data.targetAudience is string && data.targetAudience.size() <= 160
+      && isValidPipelineStage(data.pipelineStage)
+      && isValidProcessingStatus(data.processingStatus)
+      && (!('lastError' in data) || data.lastError == null || (data.lastError is string && data.lastError.size() <= 500))
+      && (!('script' in data) || data.script == null || isValidScriptMap(data.script))
+      && data.scenesCount is int && data.scenesCount >= 0 && data.scenesCount <= 50
+      && data.estimatedTotalSec is number && data.estimatedTotalSec >= 0 && data.estimatedTotalSec <= 600
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidScene(data, projectId, sceneId) {
+      return data.keys().hasAll([
+        'id', 'projectId', 'ownerId', 'order', 'title', 'durationSec',
+        'narration', 'visualDescription', 'mediaPrompt', 'onScreenText',
+        'transition', 'mediaStatus', 'mediaAssetName', 'mediaAssetType',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'projectId', 'ownerId', 'order', 'title', 'durationSec',
+        'narration', 'visualDescription', 'mediaPrompt', 'onScreenText',
+        'transition', 'mediaStatus', 'mediaAssetName', 'mediaAssetType',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.id == sceneId
+      && isValidId(data.projectId)
+      && data.projectId == projectId
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.order is int && data.order >= 1 && data.order <= 50
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 60
+      && data.narration is string && data.narration.size() <= 2000
+      && data.visualDescription is string && data.visualDescription.size() <= 2000
+      && data.mediaPrompt is string && data.mediaPrompt.size() <= 2000
+      && data.onScreenText is string && data.onScreenText.size() <= 300
+      && data.transition is string && data.transition.size() <= 80
+      && data.mediaStatus in ['pending', 'prompt_ready', 'imported', 'generated']
+      && data.mediaAssetName is string && data.mediaAssetName.size() <= 200
+      && data.mediaAssetType in ['none', 'image', 'video']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'defaultPlatform', 'defaultDurationSec',
+            'defaultTone', 'defaultNiche', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'scriptsGeneratedCount', 'totalScenesCount', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId)
+        && isSignedIn()
+        && isEmailVerified()
+        && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn()
+        && isEmailVerified()
+        && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(projectId)
+        && isSignedIn()
+        && isEmailVerified()
+        && isValidProject(incoming(), projectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isSignedIn()
+        && isEmailVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidProject(incoming(), projectId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'topic', 'platform', 'targetDurationSec',
+            'tone', 'targetAudience', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'pipelineStage', 'processingStatus', 'lastError',
+            'script', 'scenesCount', 'estimatedTotalSec', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'script', 'pipelineStage', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'scenesCount', 'estimatedTotalSec', 'pipelineStage', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(projectId)
+        && isSignedIn()
+        && isEmailVerified()
+        && existing().ownerId == request.auth.uid;
+
+      match /scenes/{sceneId} {
+        allow get: if isValidId(projectId)
+          && isValidId(sceneId)
+          && isSignedIn()
+          && isEmailVerified()
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn()
+          && isEmailVerified()
+          && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(projectId)
+          && isValidId(sceneId)
+          && isSignedIn()
+          && isEmailVerified()
+          && isValidScene(incoming(), projectId, sceneId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/projects/$(projectId))
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+        allow update: if isValidId(projectId)
+          && isValidId(sceneId)
+          && isSignedIn()
+          && isEmailVerified()
+          && existing().ownerId == request.auth.uid
+          && isValidScene(incoming(), projectId, sceneId)
+          && incoming().id == existing().id
+          && incoming().projectId == existing().projectId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'order', 'title', 'durationSec', 'narration',
+              'visualDescription', 'mediaPrompt', 'onScreenText',
+              'transition', 'mediaStatus', 'mediaAssetName', 'mediaAssetType',
+              'updatedAt'
+            ]) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'order', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(projectId)
+          && isValidId(sceneId)
+          && isSignedIn()
+          && isEmailVerified()
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}
